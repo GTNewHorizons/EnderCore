@@ -29,9 +29,9 @@ public class InfiniBow extends Tweak {
         if (player.capabilities.isCreativeMode || player.inventory.hasItem(Items.arrow)
                 || EnchantmentHelper.getEnchantmentLevel(Enchantment.infinity.effectId, stack) > 0) {
             player.setItemInUse(stack, stack.getItem().getMaxItemUseDuration(stack));
-        }
 
-        event.result = stack;
-        event.setCanceled(true);
+            event.result = stack;
+            event.setCanceled(true);
+        }
     }
 }
