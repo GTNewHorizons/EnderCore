@@ -14,6 +14,9 @@ import io.netty.buffer.ByteBuf;
  */
 public class NetworkUtil {
 
+    /** Same limit as vanilla's PacketBuffer. */
+    private static final long MAX_NBT_SIZE = 2097152L;
+
     public static NBTTagCompound readNBTTagCompound(ByteBuf dataIn) {
         try {
             short size = dataIn.readShort();
@@ -22,7 +25,7 @@ public class NetworkUtil {
             } else {
                 byte[] buffer = new byte[size];
                 dataIn.readBytes(buffer);
-                return CompressedStreamTools.func_152457_a(buffer, NBTSizeTracker.field_152451_a);
+                return CompressedStreamTools.func_152457_a(buffer, new NBTSizeTracker(MAX_NBT_SIZE));
             }
         } catch (IOException e) {
             FMLCommonHandler.instance().raiseException(e, "Custom Packet", true);
