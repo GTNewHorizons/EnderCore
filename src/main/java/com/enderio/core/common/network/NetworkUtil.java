@@ -8,21 +8,33 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 
 /**
  * Created by CrazyPants on 27/02/14.
  */
 public class NetworkUtil {
 
+    /** Same limit as vanilla's PacketBuffer. */
+    private static final long MAX_NBT_SIZE = 2097152L;
+    /** Written instead of a length that doesn't fit in a short, the length follows as an int. */
+    private static final short LONG_NBT = -2;
+
     public static NBTTagCompound readNBTTagCompound(ByteBuf dataIn) {
         try {
-            short size = dataIn.readShort();
+            int size = dataIn.readShort();
+            if (size == LONG_NBT) {
+                size = dataIn.readInt();
+                if (size < 0 || size > dataIn.readableBytes()) {
+                    throw new DecoderException("Invalid NBT length " + size);
+                }
+            }
             if (size < 0) {
                 return null;
             } else {
                 byte[] buffer = new byte[size];
                 dataIn.readBytes(buffer);
-                return CompressedStreamTools.func_152457_a(buffer, NBTSizeTracker.field_152451_a);
+                return CompressedStreamTools.func_152457_a(buffer, new NBTSizeTracker(MAX_NBT_SIZE));
             }
         } catch (IOException e) {
             FMLCommonHandler.instance().raiseException(e, "Custom Packet", true);
@@ -36,7 +48,12 @@ public class NetworkUtil {
                 dataout.writeShort(-1);
             } else {
                 byte[] buf = CompressedStreamTools.compress(compound);
-                dataout.writeShort((short) buf.length);
+                if (buf.length > Short.MAX_VALUE) {
+                    dataout.writeShort(LONG_NBT);
+                    dataout.writeInt(buf.length);
+                } else {
+                    dataout.writeShort(buf.length);
+                }
                 dataout.writeBytes(buf);
             }
         } catch (IOException e) {
